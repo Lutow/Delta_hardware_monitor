@@ -1,6 +1,7 @@
-# Serves what Deezer is playing on this PC, so the dashboard can show it.
+# Serves what Deezer is playing on this PC, and how long the PC has been on, so
+# the dashboard can show them.
 #
-# It reads the media info that apps report to Windows (the same info as the
+# For the music, it reads the media info that apps report to Windows (the same info as the
 # volume popup). It needs no Deezer account, API key or internet, no admin
 # rights and nothing to install. It needs Windows 10 1809 or later, and runs in
 # Windows PowerShell 5.1 ("powershell", not "pwsh").
@@ -16,6 +17,7 @@
 # Routes:
 #   /media/now-playing.json   {"track": {...}} or {"track": null}
 #   /media/cover?id=...       the cover picture of the current track
+#   /media/uptime.json        {"seconds": 12345.6}
 
 param(
     # Address to listen on.
@@ -136,6 +138,15 @@ function Get-NowPlaying {
     @{ track = $script:lastTrack }
 }
 
+# --- Uptime ------------------------------------------------------------------
+
+# Seconds since Windows booted. With Fast Startup on, shutting down doesn't
+# reset it; only a restart does.
+function Get-Uptime {
+    $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+    @{ seconds = ((Get-Date) - $boot).TotalSeconds }
+}
+
 # --- Web server --------------------------------------------------------------
 
 # A plain TCP listener, because HttpListener needs admin rights to accept
@@ -178,6 +189,17 @@ function Invoke-Request($Client) {
             # Windows can fail for a moment while the track changes.
             Write-Warning "Could not read the media info: $($_.Exception.Message)"
             Send-Text $stream '503 Service Unavailable' 'Media info unavailable'
+            return
+        }
+        Send-Response $stream '200 OK' 'application/json; charset=utf-8' ([System.Text.Encoding]::UTF8.GetBytes($json))
+    }
+    elseif ($path -eq '/media/uptime.json') {
+        try {
+            $json = Get-Uptime | ConvertTo-Json -Compress
+        }
+        catch {
+            Write-Warning "Could not read the uptime: $($_.Exception.Message)"
+            Send-Text $stream '503 Service Unavailable' 'Uptime unavailable'
             return
         }
         Send-Response $stream '200 OK' 'application/json; charset=utf-8' ([System.Text.Encoding]::UTF8.GetBytes($json))

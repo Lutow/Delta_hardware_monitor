@@ -2,14 +2,14 @@
   import Timer from '@lucide/svelte/icons/timer';
   import { formatDuration } from '../duration';
 
-  // A performance.now() value, or null while no data arrives from the PC.
-  // This clock ignores changes to the date and time.
-  let { startedAt }: { startedAt: number | null } = $props();
+  // When the PC booted, as a performance.now() value, or null while unknown.
+  // This clock ignores changes to the Pi's date and time.
+  let { bootedAt }: { bootedAt: number | null } = $props();
 
   let now = $state(performance.now());
 
   $effect(() => {
-    if (startedAt === null) return;
+    if (bootedAt === null) return;
     const tick = () => (now = performance.now());
     tick();
     // Read more than once a second, so a late tick can't skip a second.
@@ -21,8 +21,8 @@
 
 <!-- The parent sets the text style -->
 <div class="flex items-center gap-2 upright:flex-col upright:gap-1">
-  <Timer class="size-7 text-white/70 upright:size-10" role="img" aria-label="Time since PC data started" />
+  <Timer class="size-7 text-white/70 upright:size-10" role="img" aria-label="PC uptime" />
   <span class="tabular-nums">
-    {startedAt === null ? '--:--:--' : formatDuration(now - startedAt)}
+    {bootedAt === null ? '--:--:--' : formatDuration(now - bootedAt)}
   </span>
 </div>
