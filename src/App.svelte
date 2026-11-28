@@ -11,13 +11,14 @@
   import WaitingState from './components/WaitingState.svelte';
   import WeatherSummary from './components/WeatherSummary.svelte';
   import { emptyReadings, startPolling } from './fetch';
+  import { startUptimePolling } from './uptime';
 
   let readings = $state(emptyReadings());
-  // When data started arriving from the PC, as a performance.now() value.
-  // null while nothing arrives.
-  let startedAt = $state<number | null>(null);
   // True while data is arriving from the PC.
-  const connected = $derived(startedAt !== null);
+  let connected = $state(false);
+  // When the PC booted, as a performance.now() value, so usually negative.
+  // null while the uptime is unknown.
+  let bootedAt = $state<number | null>(null);
   // Set by the DEV switch to force a screen. null follows the connection.
   let preview = $state<boolean | null>(null);
   const hasData = $derived(preview ?? connected);
@@ -27,12 +28,24 @@
     startPolling({
       onData: (data) => {
         readings = data;
-        startedAt ??= performance.now();
+        connected = true;
       },
       onLost: () => {
         readings = emptyReadings();
-        startedAt = null;
+        connected = false;
       },
+    }),
+  );
+
+  onMount(() =>
+    startUptimePolling({
+      onUptime: (uptimeMs) => {
+        const estimate = performance.now() - uptimeMs;
+        // Request delays shift each estimate slightly. Ignoring small changes
+        // keeps the seconds ticking evenly. A reboot or sleep changes it more.
+        if (bootedAt === null || Math.abs(estimate - bootedAt) > 1000) bootedAt = estimate;
+      },
+      onLost: () => (bootedAt = null),
     }),
   );
 
@@ -178,7 +191,7 @@
           class="flex flex-row items-center justify-between text-2xl font-bold whitespace-nowrap upright:text-[2rem]"
         >
           <WeatherSummary />
-          <SessionTimer {startedAt} />
+          <SessionTimer {bootedAt} />
         </div>
 
         <!-- Row 2: the music player -->
