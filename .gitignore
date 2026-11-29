@@ -23,6 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Gifs
+*.gif/
+
 # Claude context documentation
 GUIDELINES.md
 PI_SETUP.md

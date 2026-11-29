@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import DevToggle from './components/DevToggle.svelte';
+  import GifPlayer from './components/GifPlayer.svelte';
   import MusicPlayer from './components/MusicPlayer.svelte';
   import SessionTimer from './components/SessionTimer.svelte';
   import WaitingState from './components/WaitingState.svelte';
@@ -178,7 +179,10 @@
 
     <!-- Bottom panels -->
     <div class="glass-block" style={place(layout.panel)}>
-      <div class="glass-card flex h-full flex-col items-center justify-center gap-5"></div>
+      <div class="gif-card flex h-full flex-col items-center justify-center">
+        <!-- The GIF player -->
+        <GifPlayer />
+      </div>
     </div>
     <div class="glass-block" style={place(layout.panel2)}>
       <!-- Two rows: equal in landscape. In portrait the second is taller, for the
